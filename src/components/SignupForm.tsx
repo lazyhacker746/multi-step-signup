@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import StepIndicator from './StepIndicator'
 import FormNavigation from './FormNavigation'
 import AccountStep from './steps/AccountStep'
-import type { StepMeta, StepNumber, SignupFormData } from '../types/signup'
+import type { AccountField, SignupFormData, StepMeta, StepNumber } from '../types/signup'
 
 const STEPS: StepMeta[] = [
   { step: 1, label: 'Account', title: 'Account information' },
@@ -22,12 +23,43 @@ const INITIAL_FORM_DATA: SignupFormData = {
   newsletter: false,
 }
 
+function getNextStep(step: StepNumber): StepNumber {
+  if (step === 1) return 2
+  if (step === 2) return 3
+  return 4
+}
+
+function getPrevStep(step: StepNumber): StepNumber {
+  if (step === 4) return 3
+  if (step === 3) return 2
+  return 1
+}
+
 function SignupForm() {
-  const currentStep: StepNumber = 1
+  const [formData, setFormData] = useState<SignupFormData>(INITIAL_FORM_DATA)
+  const [currentStep, setCurrentStep] = useState<StepNumber>(1)
+
   const activeStep = STEPS.find((item) => item.step === currentStep) ?? STEPS[0]
 
-  const handleFieldChange = () => {}
-  const handleBack = () => {}
+  function handleFieldChange(field: AccountField, value: string) {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }))
+  }
+
+  function handleBack() {
+    setCurrentStep((prev) => getPrevStep(prev))
+  }
+
+  function handleNext() {
+    if (currentStep === STEPS.length) {
+      console.log('Form submitted')
+      return
+    }
+
+    setCurrentStep((prev) => getNextStep(prev))
+  }
 
   return (
     <section className="signup-card" aria-labelledby="signup-heading">
@@ -40,16 +72,26 @@ function SignupForm() {
         </p>
       </header>
 
-      <form onSubmit={(event) => event.preventDefault()} noValidate>
-        <AccountStep
-          values={{
-            email: INITIAL_FORM_DATA.email,
-            password: INITIAL_FORM_DATA.password,
-            confirmPassword: INITIAL_FORM_DATA.confirmPassword,
-          }}
-          errors={{}}
-          onChange={handleFieldChange}
-        />
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          handleNext()
+        }}
+        noValidate
+      >
+        {currentStep === 1 ? (
+          <AccountStep
+            values={{
+              email: formData.email,
+              password: formData.password,
+              confirmPassword: formData.confirmPassword,
+            }}
+            errors={{}}
+            onChange={handleFieldChange}
+          />
+        ) : (
+          <p className="step-placeholder">{activeStep.title} — coming next.</p>
+        )}
 
         <FormNavigation currentStep={currentStep} totalSteps={STEPS.length} onBack={handleBack} />
       </form>

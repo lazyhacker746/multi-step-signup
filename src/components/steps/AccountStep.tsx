@@ -1,7 +1,5 @@
 import FormField from '../FormField'
-import type { FormErrors, SignupFormData } from '../../types/signup'
-
-type AccountField = 'email' | 'password' | 'confirmPassword'
+import type { AccountField, FormErrors, SignupFormData } from '../../types/signup'
 
 interface AccountStepProps {
   values: Pick<SignupFormData, AccountField>

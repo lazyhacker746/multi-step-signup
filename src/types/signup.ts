@@ -2,7 +2,7 @@ export type StepNumber = 1 | 2 | 3 | 4
 
 export type SignupRole = 'developer' | 'designer' | 'student' | 'other'
 
-export type ThemePreference = 'light' | 'Dark' | 'system'
+export type ThemePreference = 'light' | 'dark' | 'system'
 
 export interface SignupFormData {
   email: string
@@ -18,7 +18,10 @@ export interface SignupFormData {
   newsletter: boolean
 }
 
-export type SignUpDraft = Omit<SignupFormData, 'password' | 'confirmPassword'>
+export type AccountField = 'email' | 'password' | 'confirmPassword'
+
+export type SignupDraft = Omit<SignupFormData, 'password' | 'confirmPassword'>
+
 export type FormErrors = Partial<Record<keyof SignupFormData, string>>
 
 export interface StepMeta {

@@ -1,9 +1,10 @@
 import './App.css'
+import SignupForm from './components/SignupForm'
 
 function App() {
   return (
-    <main>
-      <h1>Multi-Step Signup</h1>
+    <main className="app-shell">
+      <SignupForm />
     </main>
   )
 }
