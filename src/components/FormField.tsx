@@ -6,7 +6,7 @@ interface FormFieldProps {
   placeholder?: string
   autoComplete?: string
   error?: string
-  onChange: (value: string) => string
+  onChange: (value: string) => void
 }
 
 function formField({
