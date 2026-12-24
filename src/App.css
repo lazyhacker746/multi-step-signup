@@ -1,0 +1,350 @@
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.signup-card {
+  width: 100%;
+  max-width: 640px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 2rem 2.25rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.step-indicator {
+  list-style: none;
+  margin: 0 0 1.75rem;
+  padding: 0 0 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.step-item {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: center;
+}
+
+.step-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1.05rem;
+  left: calc(50% + 1.65rem);
+  right: calc(-50% + 1.65rem);
+  height: 1.5px;
+  background-color: var(--border-input);
+  transition: background-color 0.2s ease;
+}
+
+.step-item.is-completed:not(:last-child)::after {
+  background-color: var(--accent);
+}
+
+.step-number {
+  position: relative;
+  z-index: 1;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background-color: var(--bg-step-inactive);
+  color: var(--text-secondary);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.step-item.is-active .step-number {
+  background-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.step-item.is-completed .step-number {
+  background-color: var(--accent-active);
+  color: #ffffff;
+}
+
+.step-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.step-item.is-active .step-label,
+.step-item.is-completed .step-label {
+  color: var(--text-primary);
+}
+
+.signup-header {
+  margin-bottom: 1.5rem;
+}
+
+.signup-header h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.signup-subtitle {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.step-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-label {
+  font-size: 0.925rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+  font-size: 0.975rem;
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.form-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.form-input:hover {
+  border-color: #52525b;
+}
+
+.form-input:focus-visible {
+  border-color: var(--accent-hover);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.form-input.has-error {
+  border-color: var(--danger);
+}
+
+.form-input.has-error:focus-visible {
+  box-shadow: 0 0 0 3px var(--danger-ring);
+}
+
+.form-select {
+  appearance: none;
+  padding-right: 2.5rem;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+}
+
+.form-error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--danger-text);
+}
+
+.form-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.radio-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.8rem 0.95rem;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  font-size: 0.925rem;
+  color: var(--text-secondary);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.radio-option:hover {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.radio-option.is-selected {
+  border-color: var(--accent-hover);
+  background-color: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.radio-option:has(.radio-input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.radio-input,
+.checkbox-input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  font-size: 0.925rem;
+  color: var(--text-primary);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.checkbox-option:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.checkbox-option:has(.checkbox-input:focus-visible) {
+  border-color: var(--accent-hover);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.step-placeholder {
+  margin: 0 0 1.75rem;
+  padding: 1.5rem 1rem;
+  border: 1px dashed var(--border-input);
+  border-radius: var(--radius-control);
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.form-navigation {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn {
+  min-height: 48px;
+  padding: 0.8rem 1.5rem;
+  border-radius: var(--radius-control);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.05s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.btn-primary {
+  flex: 1;
+  border: 1px solid transparent;
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-hover);
+}
+
+.btn-primary:active {
+  background-color: var(--accent-active);
+}
+
+.btn-secondary {
+  min-width: 110px;
+  border: 1px solid var(--border-input);
+  background-color: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.btn-secondary:hover {
+  border-color: #52525b;
+  background-color: #27272d;
+}
+
+@media (max-width: 520px) {
+  .signup-card {
+    padding: 1.5rem 1.25rem;
+    border-radius: 14px;
+  }
+
+  .step-item:not(:last-child)::after {
+    left: calc(50% + 1.25rem);
+    right: calc(-50% + 1.25rem);
+  }
+
+  .step-number {
+    width: 1.85rem;
+    height: 1.85rem;
+    font-size: 0.82rem;
+  }
+
+  .step-label {
+    font-size: 0.78rem;
+  }
+
+  .radio-group {
+    grid-template-columns: 1fr;
+  }
+}

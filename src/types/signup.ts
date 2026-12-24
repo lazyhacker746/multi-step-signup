@@ -20,6 +20,10 @@ export interface SignupFormData {
 
 export type AccountField = 'email' | 'password' | 'confirmPassword'
 
+export type PersonalField = 'fullName' | 'username' | 'country'
+
+export type PreferencesField = 'role' | 'themePreference' | 'newsletter'
+
 export type SignupDraft = Omit<SignupFormData, 'password' | 'confirmPassword'>
 
 export type FormErrors = Partial<Record<keyof SignupFormData, string>>

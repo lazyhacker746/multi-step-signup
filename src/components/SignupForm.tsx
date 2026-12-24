@@ -2,7 +2,9 @@ import { useState } from 'react'
 import StepIndicator from './StepIndicator'
 import FormNavigation from './FormNavigation'
 import AccountStep from './steps/AccountStep'
-import type { AccountField, SignupFormData, StepMeta, StepNumber } from '../types/signup'
+import PersonalStep from './steps/PersonalStep'
+import PreferencesStep from './steps/PreferencesStep'
+import type { SignupFormData, StepMeta, StepNumber } from '../types/signup'
 
 const STEPS: StepMeta[] = [
   { step: 1, label: 'Account', title: 'Account information' },
@@ -41,7 +43,7 @@ function SignupForm() {
 
   const activeStep = STEPS.find((item) => item.step === currentStep) ?? STEPS[0]
 
-  function handleFieldChange(field: AccountField, value: string) {
+  function handleFieldChange<K extends keyof SignupFormData>(field: K, value: SignupFormData[K]) {
     setFormData((prev) => ({
       ...prev,
       [field]: value,
@@ -79,7 +81,7 @@ function SignupForm() {
         }}
         noValidate
       >
-        {currentStep === 1 ? (
+        {currentStep === 1 && (
           <AccountStep
             values={{
               email: formData.email,
@@ -89,9 +91,33 @@ function SignupForm() {
             errors={{}}
             onChange={handleFieldChange}
           />
-        ) : (
-          <p className="step-placeholder">{activeStep.title} — coming next.</p>
         )}
+
+        {currentStep === 2 && (
+          <PersonalStep
+            values={{
+              fullName: formData.fullName,
+              username: formData.username,
+              country: formData.country,
+            }}
+            errors={{}}
+            onChange={handleFieldChange}
+          />
+        )}
+
+        {currentStep === 3 && (
+          <PreferencesStep
+            values={{
+              role: formData.role,
+              themePreference: formData.themePreference,
+              newsletter: formData.newsletter,
+            }}
+            errors={{}}
+            onChange={handleFieldChange}
+          />
+        )}
+
+        {currentStep === 4 && <p className="step-placeholder">Review summary.</p>}
 
         <FormNavigation currentStep={currentStep} totalSteps={STEPS.length} onBack={handleBack} />
       </form>
