@@ -4,7 +4,9 @@ import FormNavigation from './FormNavigation'
 import AccountStep from './steps/AccountStep'
 import PersonalStep from './steps/PersonalStep'
 import PreferencesStep from './steps/PreferencesStep'
-import type { SignupFormData, StepMeta, StepNumber } from '../types/signup'
+import ReviewStep from './steps/ReviewStep'
+import { getFirstInvalidStep, hasErrors, validateAllSteps, validateStep } from '../utils/validation'
+import type { FormErrors, SignupFormData, StepMeta, StepNumber } from '../types/signup'
 
 const STEPS: StepMeta[] = [
   { step: 1, label: 'Account', title: 'Account information' },
@@ -40,6 +42,8 @@ function getPrevStep(step: StepNumber): StepNumber {
 function SignupForm() {
   const [formData, setFormData] = useState<SignupFormData>(INITIAL_FORM_DATA)
   const [currentStep, setCurrentStep] = useState<StepNumber>(1)
+  const [errors, setErrors] = useState<FormErrors>({})
+  const [isSubmitted, setIsSubmitted] = useState(false)
 
   const activeStep = STEPS.find((item) => item.step === currentStep) ?? STEPS[0]
 
@@ -48,19 +52,85 @@ function SignupForm() {
       ...prev,
       [field]: value,
     }))
+
+    setErrors((prev) => {
+      const shouldClearConfirm = field === 'password' && Boolean(prev.confirmPassword)
+
+      if (!prev[field] && !shouldClearConfirm) {
+        return prev
+      }
+
+      const next = { ...prev }
+      delete next[field]
+
+      if (shouldClearConfirm) {
+        delete next.confirmPassword
+      }
+
+      return next
+    })
   }
 
   function handleBack() {
+    setErrors({})
     setCurrentStep((prev) => getPrevStep(prev))
+  }
+
+  function handleEditStep(step: StepNumber) {
+    setErrors({})
+    setCurrentStep(step)
+  }
+
+  function handleReset() {
+    setFormData(INITIAL_FORM_DATA)
+    setCurrentStep(1)
+    setErrors({})
+    setIsSubmitted(false)
   }
 
   function handleNext() {
     if (currentStep === STEPS.length) {
-      console.log('Form submitted')
+      const allErrors = validateAllSteps(formData)
+      if (hasErrors(allErrors)) {
+        setErrors(allErrors)
+        const firstInvalidStep = getFirstInvalidStep(allErrors)
+        if (firstInvalidStep !== null) {
+          setCurrentStep(firstInvalidStep)
+        }
+        return
+      }
+
+      setErrors({})
+      setIsSubmitted(true)
       return
     }
 
+    const stepErrors = validateStep(currentStep, formData)
+    if (hasErrors(stepErrors)) {
+      setErrors(stepErrors)
+      return
+    }
+
+    setErrors({})
     setCurrentStep((prev) => getNextStep(prev))
+  }
+
+  if (isSubmitted) {
+    return (
+      <section className="signup-card confirmation-card" aria-labelledby="signup-success-heading">
+        <div className="confirmation-badge" aria-hidden="true">
+          ✓
+        </div>
+        <h1 id="signup-success-heading">Account created</h1>
+        <p className="confirmation-text">
+          Your details for <strong>{formData.email.trim()}</strong> are ready. This is a client-side
+          demo, so no data was sent to a server.
+        </p>
+        <button type="button" className="btn btn-primary confirmation-button" onClick={handleReset}>
+          Start over
+        </button>
+      </section>
+    )
   }
 
   return (
@@ -88,7 +158,7 @@ function SignupForm() {
               password: formData.password,
               confirmPassword: formData.confirmPassword,
             }}
-            errors={{}}
+            errors={errors}
             onChange={handleFieldChange}
           />
         )}
@@ -100,7 +170,7 @@ function SignupForm() {
               username: formData.username,
               country: formData.country,
             }}
-            errors={{}}
+            errors={errors}
             onChange={handleFieldChange}
           />
         )}
@@ -112,12 +182,12 @@ function SignupForm() {
               themePreference: formData.themePreference,
               newsletter: formData.newsletter,
             }}
-            errors={{}}
+            errors={errors}
             onChange={handleFieldChange}
           />
         )}
 
-        {currentStep === 4 && <p className="step-placeholder">Review summary.</p>}
+        {currentStep === 4 && <ReviewStep data={formData} onEditStep={handleEditStep} />}
 
         <FormNavigation currentStep={currentStep} totalSteps={STEPS.length} onBack={handleBack} />
       </form>
