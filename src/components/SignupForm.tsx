@@ -1,12 +1,21 @@
-import { useState } from 'react'
+import { useReducer, useRef } from 'react'
 import StepIndicator from './StepIndicator'
 import FormNavigation from './FormNavigation'
 import AccountStep from './steps/AccountStep'
 import PersonalStep from './steps/PersonalStep'
 import PreferencesStep from './steps/PreferencesStep'
 import ReviewStep from './steps/ReviewStep'
-import { getFirstInvalidStep, hasErrors, validateAllSteps, validateStep } from '../utils/validation'
-import type { FormErrors, SignupFormData, StepMeta, StepNumber } from '../types/signup'
+import { INITIAL_SIGNUP_STATE, signupReducer } from '../reducers/signupReducer'
+import { getFirstInvalidField, hasErrors, validateStep } from '../utils/validation'
+import type {
+  AccountField,
+  PersonalField,
+  SignupFormData,
+  SignupRole,
+  StepMeta,
+  StepNumber,
+  ThemePreference,
+} from '../types/signup'
 
 const STEPS: StepMeta[] = [
   { step: 1, label: 'Account', title: 'Account information' },
@@ -15,104 +24,65 @@ const STEPS: StepMeta[] = [
   { step: 4, label: 'Review', title: 'Review and submit' },
 ]
 
-const INITIAL_FORM_DATA: SignupFormData = {
-  email: '',
-  password: '',
-  confirmPassword: '',
-  fullName: '',
-  username: '',
-  country: '',
-  role: 'developer',
-  themePreference: 'system',
-  newsletter: false,
-}
-
-function getNextStep(step: StepNumber): StepNumber {
-  if (step === 1) return 2
-  if (step === 2) return 3
-  return 4
-}
-
-function getPrevStep(step: StepNumber): StepNumber {
-  if (step === 4) return 3
-  if (step === 3) return 2
-  return 1
+function getFieldSelector(field: keyof SignupFormData): string {
+  if (field === 'themePreference') {
+    return 'input[name="themePreference"]'
+  }
+  return `#${field}`
 }
 
 function SignupForm() {
-  const [formData, setFormData] = useState<SignupFormData>(INITIAL_FORM_DATA)
-  const [currentStep, setCurrentStep] = useState<StepNumber>(1)
-  const [errors, setErrors] = useState<FormErrors>({})
-  const [isSubmitted, setIsSubmitted] = useState(false)
+  const [state, dispatch] = useReducer(signupReducer, INITIAL_SIGNUP_STATE)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  const { formData, currentStep, errors, isSubmitted } = state
 
   const activeStep = STEPS.find((item) => item.step === currentStep) ?? STEPS[0]
 
-  function handleFieldChange<K extends keyof SignupFormData>(field: K, value: SignupFormData[K]) {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }))
+  function handleTextFieldChange(field: AccountField | PersonalField, value: string) {
+    dispatch({ type: 'SET_TEXT_FIELD', field, value })
+  }
 
-    setErrors((prev) => {
-      const shouldClearConfirm = field === 'password' && Boolean(prev.confirmPassword)
+  function handleRoleChange(value: SignupRole) {
+    dispatch({ type: 'SET_ROLE', value })
+  }
 
-      if (!prev[field] && !shouldClearConfirm) {
-        return prev
-      }
+  function handleThemeChange(value: ThemePreference) {
+    dispatch({ type: 'SET_THEME', value })
+  }
 
-      const next = { ...prev }
-      delete next[field]
-
-      if (shouldClearConfirm) {
-        delete next.confirmPassword
-      }
-
-      return next
-    })
+  function handleNewsletterChange(value: boolean) {
+    dispatch({ type: 'SET_NEWSLETTER', value })
   }
 
   function handleBack() {
-    setErrors({})
-    setCurrentStep((prev) => getPrevStep(prev))
+    dispatch({ type: 'PREV_STEP' })
   }
 
   function handleEditStep(step: StepNumber) {
-    setErrors({})
-    setCurrentStep(step)
+    dispatch({ type: 'GO_TO_STEP', step })
   }
 
   function handleReset() {
-    setFormData(INITIAL_FORM_DATA)
-    setCurrentStep(1)
-    setErrors({})
-    setIsSubmitted(false)
+    dispatch({ type: 'RESET' })
   }
 
   function handleNext() {
     if (currentStep === STEPS.length) {
-      const allErrors = validateAllSteps(formData)
-      if (hasErrors(allErrors)) {
-        setErrors(allErrors)
-        const firstInvalidStep = getFirstInvalidStep(allErrors)
-        if (firstInvalidStep !== null) {
-          setCurrentStep(firstInvalidStep)
-        }
-        return
-      }
-
-      setErrors({})
-      setIsSubmitted(true)
+      dispatch({ type: 'SUBMIT_FORM' })
       return
     }
 
     const stepErrors = validateStep(currentStep, formData)
-    if (hasErrors(stepErrors)) {
-      setErrors(stepErrors)
-      return
-    }
+    dispatch({ type: 'NEXT_STEP' })
 
-    setErrors({})
-    setCurrentStep((prev) => getNextStep(prev))
+    if (hasErrors(stepErrors)) {
+      const firstInvalidField = getFirstInvalidField(stepErrors)
+      if (firstInvalidField !== null) {
+        const selector = getFieldSelector(firstInvalidField)
+        formRef.current?.querySelector<HTMLElement>(selector)?.focus()
+      }
+    }
   }
 
   if (isSubmitted) {
@@ -145,6 +115,7 @@ function SignupForm() {
       </header>
 
       <form
+        ref={formRef}
         onSubmit={(event) => {
           event.preventDefault()
           handleNext()
@@ -159,7 +130,7 @@ function SignupForm() {
               confirmPassword: formData.confirmPassword,
             }}
             errors={errors}
-            onChange={handleFieldChange}
+            onChange={handleTextFieldChange}
           />
         )}
 
@@ -171,7 +142,7 @@ function SignupForm() {
               country: formData.country,
             }}
             errors={errors}
-            onChange={handleFieldChange}
+            onChange={handleTextFieldChange}
           />
         )}
 
@@ -183,7 +154,9 @@ function SignupForm() {
               newsletter: formData.newsletter,
             }}
             errors={errors}
-            onChange={handleFieldChange}
+            onRoleChange={handleRoleChange}
+            onThemeChange={handleThemeChange}
+            onNewsletterChange={handleNewsletterChange}
           />
         )}
 

@@ -12,6 +12,18 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,20}$/
 const VALID_ROLES: SignupRole[] = ['developer', 'designer', 'student', 'other']
 const VALID_THEMES: ThemePreference[] = ['light', 'dark', 'system']
 
+const FIELD_ORDER: (keyof SignupFormData)[] = [
+  'email',
+  'password',
+  'confirmPassword',
+  'fullName',
+  'username',
+  'country',
+  'role',
+  'themePreference',
+  'newsletter',
+]
+
 export function validateAccountStep(data: SignupFormData): FormErrors {
   const errors: FormErrors = {}
   const trimmedEmail = data.email.trim()
@@ -101,5 +113,14 @@ export function getFirstInvalidStep(errors: FormErrors): StepNumber | null {
   if (errors.email || errors.password || errors.confirmPassword) return 1
   if (errors.fullName || errors.username || errors.country) return 2
   if (errors.role || errors.themePreference || errors.newsletter) return 3
+  return null
+}
+
+export function getFirstInvalidField(errors: FormErrors): keyof SignupFormData | null {
+  for (const field of FIELD_ORDER) {
+    if (errors[field]) {
+      return field
+    }
+  }
   return null
 }

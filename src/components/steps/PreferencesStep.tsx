@@ -22,10 +22,18 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
 interface PreferencesStepProps {
   values: Pick<SignupFormData, PreferencesField>
   errors: FormErrors
-  onChange: <K extends PreferencesField>(field: K, value: SignupFormData[K]) => void
+  onRoleChange: (value: SignupRole) => void
+  onThemeChange: (value: ThemePreference) => void
+  onNewsletterChange: (value: boolean) => void
 }
 
-function PreferencesStep({ values, errors, onChange }: PreferencesStepProps) {
+function PreferencesStep({
+  values,
+  errors,
+  onRoleChange,
+  onThemeChange,
+  onNewsletterChange,
+}: PreferencesStepProps) {
   const roleErrorId = 'role-error'
   const themeErrorId = 'themePreference-error'
   const newsletterErrorId = 'newsletter-error'
@@ -45,7 +53,7 @@ function PreferencesStep({ values, errors, onChange }: PreferencesStepProps) {
           onChange={(event) => {
             const selected = ROLE_OPTIONS.find((option) => option.value === event.target.value)
             if (selected) {
-              onChange('role', selected.value)
+              onRoleChange(selected.value)
             }
           }}
         >
@@ -85,7 +93,7 @@ function PreferencesStep({ values, errors, onChange }: PreferencesStepProps) {
                   className="radio-input"
                   value={option.value}
                   checked={isSelected}
-                  onChange={() => onChange('themePreference', option.value)}
+                  onChange={() => onThemeChange(option.value)}
                 />
                 <span>{option.label}</span>
               </label>
@@ -108,9 +116,9 @@ function PreferencesStep({ values, errors, onChange }: PreferencesStepProps) {
             checked={values.newsletter}
             aria-invalid={Boolean(errors.newsletter)}
             aria-describedby={errors.newsletter ? newsletterErrorId : undefined}
-            onChange={(event) => onChange('newsletter', event.target.checked)}
+            onChange={(event) => onNewsletterChange(event.target.checked)}
           />
-          <span>Signup for updates</span>
+          <span>Send me product updates and release notes</span>
         </label>
         {errors.newsletter && (
           <p id={newsletterErrorId} className="form-error" role="alert">
