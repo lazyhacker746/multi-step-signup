@@ -1,12 +1,24 @@
-import { useReducer, useRef } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import StepIndicator from './StepIndicator'
 import FormNavigation from './FormNavigation'
 import AccountStep from './steps/AccountStep'
 import PersonalStep from './steps/PersonalStep'
 import PreferencesStep from './steps/PreferencesStep'
 import ReviewStep from './steps/ReviewStep'
-import { INITIAL_SIGNUP_STATE, signupReducer } from '../reducers/signupReducer'
-import { getFirstInvalidField, hasErrors, validateStep } from '../utils/validation'
+import { useLocalStorage } from '../hooks/useLocalStorage'
+import {
+  DRAFT_STORAGE_KEY,
+  createInitialSignupState,
+  hasDraftContent,
+  signupReducer,
+  toSignupDraft,
+} from '../reducers/signupReducer'
+import {
+  getFirstInvalidField,
+  hasErrors,
+  validateAllSteps,
+  validateStep,
+} from '../utils/validation'
 import type {
   AccountField,
   PersonalField,
@@ -32,12 +44,34 @@ function getFieldSelector(field: keyof SignupFormData): string {
 }
 
 function SignupForm() {
-  const [state, dispatch] = useReducer(signupReducer, INITIAL_SIGNUP_STATE)
+  const [state, dispatch] = useReducer(signupReducer, DRAFT_STORAGE_KEY, createInitialSignupState)
   const formRef = useRef<HTMLFormElement>(null)
+  const pendingFocusFieldRef = useRef<keyof SignupFormData | null>(null)
 
-  const { formData, currentStep, errors, isSubmitted } = state
+  const { formData, currentStep, errors, isSubmitted, hasRestoredDraft } = state
 
+  // Derived values stay in render — no effect needed.
   const activeStep = STEPS.find((item) => item.step === currentStep) ?? STEPS[0]
+  const draft = toSignupDraft(formData)
+  const shouldPersistDraft = !isSubmitted && hasDraftContent(formData)
+
+  // Debounced sync to localStorage with clearTimeout cleanup.
+  useLocalStorage(DRAFT_STORAGE_KEY, draft, {
+    enabled: shouldPersistDraft,
+    debounceMs: 300,
+  })
+
+  // Focus first invalid field after React commits the updated step/DOM.
+  useEffect(() => {
+    const fieldToFocus = pendingFocusFieldRef.current
+    if (fieldToFocus === null) {
+      return
+    }
+
+    pendingFocusFieldRef.current = null
+    const selector = getFieldSelector(fieldToFocus)
+    formRef.current?.querySelector<HTMLElement>(selector)?.focus()
+  }, [currentStep, errors])
 
   function handleTextFieldChange(field: AccountField | PersonalField, value: string) {
     dispatch({ type: 'SET_TEXT_FIELD', field, value })
@@ -69,20 +103,19 @@ function SignupForm() {
 
   function handleNext() {
     if (currentStep === STEPS.length) {
+      const allErrors = validateAllSteps(formData)
+      if (hasErrors(allErrors)) {
+        pendingFocusFieldRef.current = getFirstInvalidField(allErrors)
+      }
       dispatch({ type: 'SUBMIT_FORM' })
       return
     }
 
     const stepErrors = validateStep(currentStep, formData)
-    dispatch({ type: 'NEXT_STEP' })
-
     if (hasErrors(stepErrors)) {
-      const firstInvalidField = getFirstInvalidField(stepErrors)
-      if (firstInvalidField !== null) {
-        const selector = getFieldSelector(firstInvalidField)
-        formRef.current?.querySelector<HTMLElement>(selector)?.focus()
-      }
+      pendingFocusFieldRef.current = getFirstInvalidField(stepErrors)
     }
+    dispatch({ type: 'NEXT_STEP' })
   }
 
   if (isSubmitted) {
@@ -113,6 +146,15 @@ function SignupForm() {
           Step {currentStep} of {STEPS.length} — {activeStep.title}
         </p>
       </header>
+
+      {hasRestoredDraft && currentStep === 1 && (
+        <div className="draft-notice" role="status">
+          <p className="draft-notice-text">Draft restored. Re-enter your password to continue.</p>
+          <button type="button" className="btn-link" onClick={handleReset}>
+            Discard draft
+          </button>
+        </div>
+      )}
 
       <form
         ref={formRef}

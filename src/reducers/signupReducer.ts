@@ -1,19 +1,24 @@
+import { readLocalStorage } from '../hooks/useLocalStorage'
 import { getFirstInvalidStep, hasErrors, validateAllSteps, validateStep } from '../utils/validation'
 import type {
   AccountField,
   FormErrors,
   PersonalField,
+  SignupDraft,
   SignupFormData,
   SignupRole,
   StepNumber,
   ThemePreference,
 } from '../types/signup'
 
+export const DRAFT_STORAGE_KEY = 'multi-step-signup:draft'
+
 export interface SignupState {
   formData: SignupFormData
   currentStep: StepNumber
   errors: FormErrors
   isSubmitted: boolean
+  hasRestoredDraft: boolean
 }
 
 export const INITIAL_FORM_DATA: SignupFormData = {
@@ -33,6 +38,7 @@ export const INITIAL_SIGNUP_STATE: SignupState = {
   currentStep: 1,
   errors: {},
   isSubmitted: false,
+  hasRestoredDraft: false,
 }
 
 export type SignupAction =
@@ -49,6 +55,85 @@ export type SignupAction =
   | { type: 'GO_TO_STEP'; step: StepNumber }
   | { type: 'SUBMIT_FORM' }
   | { type: 'RESET' }
+
+function isSignupRole(value: unknown): value is SignupRole {
+  return value === 'developer' || value === 'designer' || value === 'student' || value === 'other'
+}
+
+function isThemePreference(value: unknown): value is ThemePreference {
+  return value === 'light' || value === 'dark' || value === 'system'
+}
+
+export function toSignupDraft(data: SignupFormData): SignupDraft {
+  return {
+    email: data.email,
+    fullName: data.fullName,
+    username: data.username,
+    country: data.country,
+    role: data.role,
+    themePreference: data.themePreference,
+    newsletter: data.newsletter,
+  }
+}
+
+export function hasDraftContent(data: SignupFormData): boolean {
+  return (
+    data.email.trim().length > 0 ||
+    data.fullName.trim().length > 0 ||
+    data.username.trim().length > 0 ||
+    data.country.trim().length > 0 ||
+    data.role !== INITIAL_FORM_DATA.role ||
+    data.themePreference !== INITIAL_FORM_DATA.themePreference ||
+    data.newsletter !== INITIAL_FORM_DATA.newsletter
+  )
+}
+
+export function parseSignupDraft(raw: unknown): SignupDraft | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return null
+  }
+
+  const fields = new Map<string, unknown>(Object.entries(raw))
+  const getString = (key: string): string => {
+    const value = fields.get(key)
+    return typeof value === 'string' ? value : ''
+  }
+
+  const roleValue = fields.get('role')
+  const themeValue = fields.get('themePreference')
+  const newsletterValue = fields.get('newsletter')
+
+  return {
+    email: getString('email'),
+    fullName: getString('fullName'),
+    username: getString('username'),
+    country: getString('country'),
+    role: isSignupRole(roleValue) ? roleValue : INITIAL_FORM_DATA.role,
+    themePreference: isThemePreference(themeValue) ? themeValue : INITIAL_FORM_DATA.themePreference,
+    newsletter: typeof newsletterValue === 'boolean' ? newsletterValue : false,
+  }
+}
+
+export function createInitialSignupState(storageKey: string): SignupState {
+  const savedDraft = readLocalStorage(storageKey, parseSignupDraft)
+  if (!savedDraft) {
+    return INITIAL_SIGNUP_STATE
+  }
+
+  // Never hydrate password fields from storage.
+  const formData: SignupFormData = {
+    ...INITIAL_FORM_DATA,
+    ...savedDraft,
+    password: '',
+    confirmPassword: '',
+  }
+
+  return {
+    ...INITIAL_SIGNUP_STATE,
+    formData,
+    hasRestoredDraft: hasDraftContent(formData),
+  }
+}
 
 function getNextStep(step: StepNumber): StepNumber {
   if (step === 1) return 2
@@ -179,6 +264,7 @@ export function signupReducer(state: SignupState, action: SignupAction): SignupS
         ...state,
         errors: {},
         isSubmitted: true,
+        hasRestoredDraft: false,
       }
     }
 
